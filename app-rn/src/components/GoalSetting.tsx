@@ -7,10 +7,9 @@ import { useGoal } from '../context/GoalContext';
 import { GOAL_SCALE_MIN, GOAL_SCALE_MAX, GOAL_STEP } from '../services/goal.service';
 import { formatGoalDuration, formatGoalRange } from '../utils/goal';
 import { RangeSlider } from './RangeSlider';
-import { AppButton } from './AppButton';
 
 export function GoalSetting() {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const { t } = useTranslation();
   const { goal, setGoal } = useGoal();
 
@@ -72,19 +71,22 @@ export function GoalSetting() {
             </View>
 
             <View className="flex-row gap-4">
-              <AppButton
-                variant="secondary"
-                size="sm"
-                label={t('common.cancel')}
+              <TouchableOpacity
                 onPress={() => setModalVisible(false)}
-                fullWidth
-              />
-              <AppButton
-                size="sm"
-                label={t('common.set')}
+                className="flex-1 py-3 rounded-xl items-center"
+                style={{ borderWidth: 1, borderColor: theme.borderStrong }}
+              >
+                <Text style={{ color: theme.textSecondary }} className="font-semibold">{t('common.cancel')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
                 onPress={handleSet}
-                fullWidth
-              />
+                className="flex-1 py-3 rounded-xl items-center"
+                style={{ backgroundColor: theme.buttonSurface }}
+              >
+                <Text style={{ color: isDark ? theme.primary : theme.onPrimary }} className="font-semibold">
+                  {t('common.set')}
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
