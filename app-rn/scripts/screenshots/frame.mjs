@@ -73,6 +73,18 @@ function shadowSvg(w, h, r) {
 </svg>`);
 }
 
+// Thin rounded outline drawn on top of the screenshot's edge. The app's header is
+// green like the frame background, so without a crisp border the top of the
+// screenshot melts into the gradient; this separates them on all four sides.
+function borderSvg(w, h, r) {
+  const sw = Math.max(2, Math.round(w * 0.005));
+  const o = sw / 2; // inset by half the stroke so it stays inside the image bounds
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
+  <rect x="${o}" y="${o}" width="${w - sw}" height="${h - sw}" rx="${Math.max(0, r - o)}" ry="${Math.max(0, r - o)}"
+        fill="none" stroke="#000" stroke-opacity="0.22" stroke-width="${sw}"/>
+</svg>`);
+}
+
 /** Build one creative. */
 async function composeOne(sharp, rawPath, outPath, canvas, caption) {
   const base = sharp(rawPath);
@@ -84,10 +96,23 @@ async function composeOne(sharp, rawPath, outPath, canvas, caption) {
   const fontSize = Math.round(W * 0.052);
   const captionTopY = Math.round(H * 0.07) + fontSize; // first baseline
 
-  // Device area: below the caption band, with side + bottom margins.
-  const sideMargin = Math.round(W * 0.08);
-  const areaTop = Math.round(H * 0.15);
-  const areaBottom = H - Math.round(H * 0.05);
+  // Reserve a caption band sized to how many lines the caption actually wraps
+  // to, so the device always starts below it with a real gap. A fixed top margin
+  // overlaps the screenshot on near-square canvases (the tablet's raw aspect
+  // ratio ≈ its canvas ratio, so a device scaled to the area is tall enough to
+  // collide with the caption).
+  const maxChars = Math.floor((W * 0.86) / (fontSize * 0.55));
+  const captionLines = wrap(caption, maxChars).length;
+  const lineH = Math.round(fontSize * 1.18);
+  const captionBottom = captionTopY + (captionLines - 1) * lineH + Math.round(fontSize * 0.3);
+
+  // Device area: below the caption band, with side + bottom margins. Margins are
+  // kept tight so the screenshot is as wide as possible — the device is usually
+  // height-limited (its aspect is taller than the canvas), so the extra vertical
+  // room from smaller top/bottom margins is what actually widens it.
+  const sideMargin = Math.round(W * 0.05);
+  const areaTop = captionBottom + Math.round(H * 0.03); // guaranteed gap under the caption
+  const areaBottom = H - Math.round(H * 0.03);
   const areaW = W - sideMargin * 2;
   const areaH = areaBottom - areaTop;
 
@@ -105,13 +130,24 @@ async function composeOne(sharp, rawPath, outPath, canvas, caption) {
     .png()
     .toBuffer();
 
-  // Soft shadow (blurred rounded rect) placed slightly below the screenshot.
-  const shadow = await sharp(shadowSvg(sw, sh, radius)).blur(22).png().toBuffer();
+  // Soft, even shadow behind the screenshot. It is a touch SMALLER than the
+  // screenshot and sits directly under it, so only its blurred halo shows as an
+  // even glow on all four sides. A full-size shadow would be left exposed inside
+  // each rounded corner (the screenshot rounds inward there), showing a dark
+  // right-angle that reads as a square frame around a rounded screenshot.
+  const shadowInset = Math.round(sw * 0.015);
+  const shadow = await sharp(
+    shadowSvg(sw - 2 * shadowInset, sh - 2 * shadowInset, Math.max(0, radius - shadowInset))
+  )
+    .blur(28)
+    .png()
+    .toBuffer();
 
   await sharp(backgroundSvg(W, H))
     .composite([
-      { input: shadow, left, top: top + Math.round(H * 0.008) },
+      { input: shadow, left: left + shadowInset, top: top + shadowInset },
       { input: rounded, left, top },
+      { input: borderSvg(sw, sh, radius), left, top },
       { input: captionSvg(W, H, caption, fontSize, captionTopY), left: 0, top: 0 },
     ])
     .flatten({ background: GRAD_BOTTOM })

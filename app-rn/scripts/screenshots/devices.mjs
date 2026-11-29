@@ -125,13 +125,38 @@ export function reversePort(serial, devicePort, hostPort) {
   adbS(serial, ['reverse', `tcp:${devicePort}`, `tcp:${hostPort}`]);
 }
 
+/**
+ * Point the debug app straight at Metro via the emulator's host-loopback alias
+ * (10.0.2.2:<metroPort>) by writing React Native's `debug_http_host` dev-setting
+ * into the app's shared prefs. `adb reverse` is unreliable on some emulator
+ * images (notably the API-37 phone AVD used here — it registers the tunnel but
+ * never forwards), so we don't depend on it: 10.0.2.2 is QEMU's fixed alias for
+ * the host's loopback and always works from an AVD. `run-as` is allowed because
+ * the debug APK is debuggable. Call this after the app is installed and before
+ * launching it; RN reads the setting on cold start.
+ */
+export function setDevServerHost(serial, hostPort) {
+  const dir = `/data/data/${PKG}/shared_prefs`;
+  const prefs = `${dir}/${PKG}_preferences.xml`;
+  const xml =
+    '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>' +
+    `<map><string name="debug_http_host">${hostPort}</string></map>`;
+  // The redirection must run under run-as (writes into the app's data dir), so
+  // the whole remote command goes to the device shell as ONE argument — adb
+  // joins argv with spaces without re-quoting, which would otherwise split the
+  // `;`/`>` out of the `sh -c` string. base64 keeps the XML free of shell
+  // metacharacters (and nested quotes) end to end.
+  const b64 = Buffer.from(xml, 'utf8').toString('base64');
+  adbS(serial, ['shell', `run-as ${PKG} sh -c "mkdir -p ${dir}; echo ${b64} | base64 -d > ${prefs}"`]);
+}
+
 /** Lock portrait + clean marketing status bar via SystemUI demo mode. */
 export function prepDevice(serial) {
   const shell = (parts) => {
     try {
-      adbS(serial, ['shell', ...parts]);
+      return adbS(serial, ['shell', ...parts]);
     } catch {
-      /* best-effort */
+      return ''; /* best-effort */
     }
   };
   shell(['settings', 'put', 'system', 'accelerometer_rotation', '0']);
@@ -139,7 +164,19 @@ export function prepDevice(serial) {
   // rotating the display (and their natural rotation 0 is landscape). Disabling
   // the orientation-request override makes the portrait-locked app rotate the
   // display to portrait, so screencap returns a clean full-portrait frame.
-  shell(['cmd', 'window', 'set-ignore-orientation-request', 'false']);
+  //
+  // This MUST actually take: on a freshly booted emulator the window service is
+  // often not ready when we first ask, the set silently no-ops, and the tablet
+  // captures land in landscape (app letterboxed between black bars). So retry
+  // until it reads back false. `get-ignore-orientation-request` returns e.g.
+  // "ignoreOrientationRequest false for displayId=0"; an empty/unknown reply
+  // (older images) means we can't verify, so we stop after setting it once.
+  for (let i = 0; i < 8; i++) {
+    shell(['cmd', 'window', 'set-ignore-orientation-request', 'false']);
+    const state = shell(['cmd', 'window', 'get-ignore-orientation-request']);
+    if (!state.trim() || /\bfalse\b/.test(state)) break;
+    shell(['sleep', '1']);
+  }
 
   // Force the OS to light mode. tailwind.config.js uses darkMode:'media', so the
   // app's dark: classes follow the system setting, not any in-app toggle. Light

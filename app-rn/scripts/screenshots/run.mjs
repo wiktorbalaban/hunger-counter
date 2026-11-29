@@ -21,6 +21,7 @@ import {
   isInstalled,
   installApk,
   reversePort,
+  setDevServerHost,
   prepDevice,
   exitDemo,
   launchApp,
@@ -101,6 +102,9 @@ async function main() {
     const port = await pickPort();
     metro = await startMetro(port, path.join(APP_RN_DIR, 'screenshots', `metro-${deviceKey}.log`));
     reversePort(serial, 8081, port);
+    // adb reverse is unreliable on some AVDs (the API-37 phone image here never
+    // forwards), so also point the app straight at Metro via 10.0.2.2:<port>.
+    setDevServerHost(serial, `10.0.2.2:${port}`);
     prepDevice(serial);
 
     console.log('  launching app (cold start → seeds + loads bundle) ...');
