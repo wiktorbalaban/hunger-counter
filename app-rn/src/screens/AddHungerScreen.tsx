@@ -157,6 +157,7 @@ export default function AddHungerScreen() {
           </Card>
           <WalkthroughTarget targetKey="add.startButton">
             <TouchableOpacity
+              testID="add-start"
               onPress={handleStart}
               activeOpacity={0.85}
               className="rounded-2xl py-7 items-center"
@@ -202,12 +203,13 @@ export default function AddHungerScreen() {
           <WalkthroughTarget targetKey="add.focus">
             <Card title={t('add.focusIssues')}>
               <Row label={t('common.concentrationProblems')}>
-                <Switch value={endConc} onValueChange={setEndConc} trackColor={{ true: theme.primary, false: theme.border }} thumbColor={theme.surface} />
+                <Switch testID="add-focus" value={endConc} onValueChange={setEndConc} trackColor={{ true: theme.primary, false: theme.border }} thumbColor={theme.surface} />
               </Row>
             </Card>
           </WalkthroughTarget>
           <WalkthroughTarget targetKey="add.stopButton">
             <TouchableOpacity
+              testID="add-stop"
               onPress={handleSaveTracked}
               activeOpacity={0.85}
               className="rounded-xl py-5 items-center"
@@ -226,7 +228,7 @@ export default function AddHungerScreen() {
               </View>
             </TouchableOpacity>
           </WalkthroughTarget>
-          <TouchableOpacity onPress={() => clearDraft()} className="border border-gray-300 dark:border-gray-600 rounded-xl py-4 items-center">
+          <TouchableOpacity testID="add-cancel" onPress={() => clearDraft()} className="border border-gray-300 dark:border-gray-600 rounded-xl py-4 items-center">
             <Text className="text-gray-600 dark:text-gray-400 font-semibold">{t('add.cancelSession')}</Text>
           </TouchableOpacity>
         </View>

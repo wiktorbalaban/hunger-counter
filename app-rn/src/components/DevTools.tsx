@@ -8,7 +8,9 @@ import { resetSeen } from '../services/walkthrough.service';
 export function DevTools() {
   const { addEntries, clearEntries } = useHunger();
 
-  if (!__DEV__) return null;
+  // Hidden in normal release builds, and also in screenshot mode so no dev UI
+  // leaks into marketing captures.
+  if (!__DEV__ || process.env.EXPO_PUBLIC_SCREENSHOT === '1') return null;
 
   function handleSeed() {
     addEntries(generateMockEntries());

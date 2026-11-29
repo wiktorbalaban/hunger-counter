@@ -19,6 +19,7 @@ import { WalkthroughProvider } from './src/walkthrough/WalkthroughContext';
 import { WalkthroughOverlay } from './src/walkthrough/WalkthroughOverlay';
 import { initSentry } from './src/services/sentry.service';
 import { markInstallDate } from './src/services/rating.service';
+import { seedScreenshotData } from './src/dev/screenshotSeed';
 
 initSentry();
 markInstallDate();
@@ -51,6 +52,16 @@ function AppContent() {
 }
 
 export default function App() {
+  // Marketing-screenshot mode: seed deterministic data + suppress onboarding when
+  // bundled with EXPO_PUBLIC_SCREENSHOT=1 (see scripts/screenshots). Done in a
+  // first-render lazy initializer rather than at module scope so process.env is
+  // fully initialized, while still running before the provider children below
+  // read MMKV (React renders this component before its descendants).
+  useState(() => {
+    if (process.env.EXPO_PUBLIC_SCREENSHOT === '1') seedScreenshotData();
+    return null;
+  });
+
   useEffect(() => {
     // will be useful if ads introduced in bottom bar
     // NavigationBar.setVisibilityAsync('hidden');

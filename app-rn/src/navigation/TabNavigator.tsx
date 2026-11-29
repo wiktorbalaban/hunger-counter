@@ -112,6 +112,7 @@ export default function TabNavigator() {
           return (
             <TouchableOpacity
               key={tab}
+              testID={`tab-${tab}`}
               onPress={() => navigateToTab(tab)}
               style={{ flex: 1, alignItems: 'center', paddingVertical: 8 }}
               activeOpacity={0.6}

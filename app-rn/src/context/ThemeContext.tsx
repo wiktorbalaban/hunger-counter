@@ -8,6 +8,16 @@ export type ThemeMode = 'default' | 'light' | 'dark';
 const themeStorage = createMMKV({ id: 'theme-storage' });
 const THEME_MODE_KEY = 'theme_mode';
 
+/**
+ * Persist the theme mode via the same MMKV instance the provider reads from, so
+ * a write made before the React tree mounts (e.g. the screenshot seed) is seen
+ * by ThemeProvider's lazy initializer. Writing through a separate createMMKV
+ * instance is NOT reliably visible to this module under react-native-mmkv v4.
+ */
+export function setStoredThemeMode(mode: ThemeMode): void {
+  themeStorage.set(THEME_MODE_KEY, mode);
+}
+
 interface ThemeContextValue {
   theme: Theme;
   isDark: boolean;

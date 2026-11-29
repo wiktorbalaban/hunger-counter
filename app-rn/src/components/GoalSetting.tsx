@@ -33,6 +33,7 @@ export function GoalSetting() {
   return (
     <>
       <TouchableOpacity
+        testID="more-goal"
         onPress={() => setModalVisible(true)}
         activeOpacity={0.6}
         className="flex-row items-center"

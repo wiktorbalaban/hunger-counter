@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# generated marketing screenshots
+/screenshots/raw
+/screenshots/out
+/screenshots/*.log
+.env.local.screenshot-bak

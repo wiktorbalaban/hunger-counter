@@ -25,6 +25,7 @@ export function IntensityPicker({ value, onChange }: Props) {
         return (
           <TouchableOpacity
             key={intensity}
+            testID={`intensity-${intensity}`}
             onPress={() => onChange(intensity)}
             className="flex-1 py-2 rounded-lg items-center"
             style={{ backgroundColor: selected ? color : 'transparent', borderWidth: 1.5, borderColor: color }}
